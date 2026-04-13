@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>模型与 API 平台</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/theme-console.css" />
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+      <div class="container-fluid px-3" style="max-width: 1320px">
+        <span class="navbar-brand mb-0 h1 fs-4">◇ 模型与 API 平台</span>
+      </div>
+    </nav>
+
+    <div class="container-fluid px-3 py-4" style="max-width: 1320px">
+      <p class="text-muted small mb-3 mb-lg-4">
+        数据建模、发布表结构、REST 数据接口与编排；下方各页均支持完整增删改查（能力因类型略有差异，见导出页说明）。
+      </p>
+
+      <ul class="nav nav-tabs" id="mainTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link active"
+            id="tab-models-btn"
+            data-bs-toggle="tab"
+            data-bs-target="#tab-models"
+            type="button"
+            role="tab"
+          >
+            数据模型
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link"
+            id="tab-apis-btn"
+            data-bs-toggle="tab"
+            data-bs-target="#tab-apis"
+            type="button"
+            role="tab"
+          >
+            API
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link"
+            id="tab-export-btn"
+            data-bs-toggle="tab"
+            data-bs-target="#tab-export"
+            type="button"
+            role="tab"
+          >
+            导出
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content border border-top-0 bg-white p-3 p-md-4 rounded-bottom shadow-sm">
+        <div class="tab-pane fade show active" id="tab-models" role="tabpanel">
+          <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+            <button type="button" class="btn btn-primary" id="btn-new-model">
+              <i class="bi bi-plus-lg"></i> 新建模型
+            </button>
+            <button type="button" class="btn btn-outline-secondary" id="btn-refresh-models">
+              <i class="bi bi-arrow-clockwise"></i> 刷新
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover table-striped align-middle mb-0" id="models-table">
+              <thead class="table-light">
+                <tr>
+                  <th>显示名 / 名称</th>
+                  <th>表名</th>
+                  <th>状态</th>
+                  <th>API 数</th>
+                  <th style="min-width: 360px">操作</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-apis" role="tabpanel">
+          <p class="small text-muted mb-2">
+            <strong>新增 API</strong>仅支持以下两种方式（清单中可对已有条目查看、编辑或删除；历史「自定义」类型仍可维护）。
+          </p>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <div class="card h-100 shadow-sm border border-primary border-opacity-25">
+                <div class="card-body">
+                  <h3 class="h6 card-title">
+                    <span class="badge bg-primary me-1">1</span> 画布编排
+                  </h3>
+                  <p class="card-text small text-muted mb-3">
+                    在编排器中用可视化画布定义多步逻辑并保存，即新增编排类 API（orchestration）。复杂流程请始终在画布中修改。
+                  </p>
+                  <a class="btn btn-primary btn-sm" href="/orchestrator.html">打开编排画布</a>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card h-100 shadow-sm border border-primary border-opacity-25">
+                <div class="card-body">
+                  <h3 class="h6 card-title">
+                    <span class="badge bg-primary me-1">2</span> 从模型生成
+                  </h3>
+                  <p class="card-text small text-muted mb-2">
+                    选择已发布模型并同步，一次性登记 5 条标准数据接口（generated：列表 / 详情 / 增删改）。模型字段变更后可再次同步。
+                  </p>
+                  <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <select id="sync-model-select" class="form-select form-select-sm" style="max-width: 220px">
+                      <option value="">— 已发布模型 —</option>
+                    </select>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-sync-model-apis">同步生成</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-outline-secondary" id="btn-refresh-apis">
+              <i class="bi bi-arrow-clockwise"></i> 刷新
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="apis-table">
+              <thead class="table-light">
+                <tr>
+                  <th>名称</th>
+                  <th>类型</th>
+                  <th>方法</th>
+                  <th>路径</th>
+                  <th>启用</th>
+                  <th>关联模型</th>
+                  <th style="min-width: 200px">操作</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-export" role="tabpanel">
+          <p class="text-muted small">生成 DDL、OpenAPI 与 JSON 包（与后端路由一致）。</p>
+          <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 export-cards">
+            <div class="col">
+              <a class="card h-100 text-decoration-none text-dark" href="/api/export/sql" download="schema.sql">
+                <div class="card-body">
+                  <strong>建表 SQL</strong>
+                  <p class="small text-muted mb-0">已发布模型 DDL</p>
+                </div>
+              </a>
+            </div>
+            <div class="col">
+              <a class="card h-100 text-decoration-none text-dark" href="/api/export/openapi.json" download="openapi.json">
+                <div class="card-body">
+                  <strong>OpenAPI 3.0</strong>
+                  <p class="small text-muted mb-0">REST 文档 JSON</p>
+                </div>
+              </a>
+            </div>
+            <div class="col">
+              <a class="card h-100 text-decoration-none text-dark" href="/api/export/models.json" download="models.json">
+                <div class="card-body">
+                  <strong>模型 JSON</strong>
+                  <p class="small text-muted mb-0">全部模型定义</p>
+                </div>
+              </a>
+            </div>
+            <div class="col">
+              <a class="card h-100 text-decoration-none text-dark" href="/api/export/apis.json" download="apis.json">
+                <div class="card-body">
+                  <strong>API JSON</strong>
+                  <p class="small text-muted mb-0">清单与编排摘要</p>
+                </div>
+              </a>
+            </div>
+            <div class="col">
+              <a class="card h-100 text-decoration-none text-dark" href="/api/export/full.json" download="full.json">
+                <div class="card-body">
+                  <strong>全量包</strong>
+                  <p class="small text-muted mb-0">含 SQL 与 OpenAPI</p>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <details class="mt-4">
+            <summary class="text-secondary small user-select-none">功能清单（交互说明）</summary>
+            <ul class="small text-muted mt-2 mb-0">
+              <li>
+                <strong>数据模型</strong>：<strong>查</strong>列表与详情；<strong>增</strong>新建；<strong>改</strong>草稿可改字段，已发布仅可改显示名/说明；<strong>删</strong>仅草稿；已发布可<strong>生成
+                API</strong>、<strong>表数据</strong>、<strong>导出</strong>（JSON / SQL / OpenAPI）。
+              </li>
+              <li>
+                <strong>API</strong>：<strong>新增</strong>仅「画布编排」或「从模型生成」；清单内可<strong>查 / 改 / 删</strong>（generated 仅元数据，编排可改路径/方法，历史自定义类型仍可编辑）。
+              </li>
+              <li><strong>导出</strong>：DDL / OpenAPI / JSON 下载。</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模型表单 -->
+    <div class="modal fade" id="modalModelForm" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <form id="form-model">
+            <div class="modal-header">
+              <h5 class="modal-title" id="modal-model-title">新建模型</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <input type="hidden" id="model-edit-id" />
+              <input type="hidden" id="model-edit-published" value="" />
+              <p class="small text-warning d-none mb-2" id="model-published-hint">
+                已发布：仅可修改<strong>显示名</strong>与<strong>说明</strong>；名称、表名与字段不可在此变更。
+              </p>
+              <div class="mb-3">
+                <label class="form-label">名称 <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="model-name" required placeholder="如 Product" />
+              </div>
+              <div class="mb-3">
+                <label class="form-label">显示名</label>
+                <input type="text" class="form-control" id="model-display" placeholder="商品" />
+              </div>
+              <div class="mb-3">
+                <label class="form-label">表名（可选）</label>
+                <input type="text" class="form-control" id="model-table" placeholder="默认由名称生成" />
+              </div>
+              <div class="mb-3">
+                <label class="form-label">说明</label>
+                <textarea class="form-control" id="model-desc" rows="2"></textarea>
+              </div>
+              <fieldset class="border rounded p-3 mb-2" id="fieldset-model-fields">
+                <legend class="float-none w-auto px-1 fs-6">字段</legend>
+                <table class="table table-sm align-middle" id="fields-table">
+                  <thead>
+                    <tr>
+                      <th>字段名</th>
+                      <th>类型</th>
+                      <th>必填</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-add-field">添加字段</button>
+              </fieldset>
+              <div class="text-danger small" id="model-error"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+              <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模型详情 -->
+    <div class="modal fade" id="modalModelDetail" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">模型详情</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" id="model-detail-body"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API 详情 -->
+    <div class="modal fade" id="modalApiDetail" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">API 详情</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" id="api-detail-body"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            <button type="button" class="btn btn-primary" id="btn-api-detail-edit">编辑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API 新建/编辑 -->
+    <div class="modal fade" id="modalApiEditor" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <form id="form-api">
+            <div class="modal-header">
+              <h5 class="modal-title" id="modal-api-editor-title">自定义 API</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <input type="hidden" id="api-edit-id" />
+              <input type="hidden" id="api-edit-kind" />
+              <div class="mb-3">
+                <label class="form-label">名称 <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="api-name" required />
+              </div>
+              <div class="mb-3">
+                <label class="form-label">说明</label>
+                <textarea class="form-control" id="api-description" rows="2"></textarea>
+              </div>
+              <div class="mb-3" id="wrap-api-enabled">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="api-enabled" checked />
+                  <label class="form-check-label" for="api-enabled">启用</label>
+                </div>
+              </div>
+              <div id="section-api-generated" class="d-none">
+                <p class="small text-muted">路由与元数据由平台固定，仅可调整展示与启用状态。</p>
+                <div class="mb-2">
+                  <label class="form-label">路径</label>
+                  <input type="text" class="form-control" id="api-gen-path" readonly />
+                </div>
+                <div class="mb-2">
+                  <label class="form-label">方法</label>
+                  <input type="text" class="form-control" id="api-gen-method" readonly />
+                </div>
+              </div>
+              <div id="section-api-custom" class="d-none">
+                <div class="mb-3">
+                  <label class="form-label">路径 <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" id="api-custom-path" placeholder="/api/..." />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">HTTP 方法 <span class="text-danger">*</span></label>
+                  <select class="form-select" id="api-custom-method">
+                    <option>GET</option>
+                    <option>POST</option>
+                    <option>PUT</option>
+                    <option>PATCH</option>
+                    <option>DELETE</option>
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">关联模型（可选）</label>
+                  <select class="form-select" id="api-custom-model">
+                    <option value="">— 无 —</option>
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">meta（JSON，可选）</label>
+                  <textarea class="form-control font-monospace small" id="api-custom-meta" rows="4" placeholder="{}"></textarea>
+                </div>
+              </div>
+              <div id="section-api-orch" class="d-none">
+                <p class="small text-muted">步骤与画布请在 <a href="/orchestrator.html" target="_blank">编排器</a> 修改。</p>
+                <div class="mb-3">
+                  <label class="form-label">路径 <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" id="api-orch-path" />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">方法</label>
+                  <select class="form-select" id="api-orch-method">
+                    <option>GET</option>
+                    <option>POST</option>
+                    <option>PUT</option>
+                    <option>PATCH</option>
+                    <option>DELETE</option>
+                  </select>
+                </div>
+              </div>
+              <div class="text-danger small" id="api-error"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+              <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 表数据 -->
+    <div class="modal fade" id="modalTableData" tabindex="-1">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modalTableDataTitle">表数据</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <label class="small mb-0">每页</label>
+              <select id="table-page-size" class="form-select form-select-sm" style="width: auto">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+              <span id="table-pager-info" class="small text-muted"></span>
+              <div class="ms-auto d-flex flex-wrap gap-1">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="table-prev">上一页</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="table-next">下一页</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="table-refresh">刷新</button>
+                <button type="button" class="btn btn-sm btn-primary" id="table-add-row">新增行</button>
+              </div>
+            </div>
+            <div class="table-responsive" style="max-height: min(420px, 50vh)">
+              <table class="table table-sm table-hover mb-0" id="table-data-grid">
+                <thead class="table-light" id="table-data-head"></thead>
+                <tbody id="table-data-body"></tbody>
+              </table>
+            </div>
+            <div class="alert alert-danger py-2 small mt-2 d-none" id="table-data-error" role="alert"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 行编辑 -->
+    <div class="modal fade" id="modalRowData" tabindex="-1">
+      <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+          <form id="form-row-data">
+            <div class="modal-header">
+              <h5 class="modal-title" id="row-modal-title">行数据</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <input type="hidden" id="row-edit-mode" />
+              <div id="row-fields-container"></div>
+              <div class="text-danger small mt-2" id="row-error"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+              <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-root"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

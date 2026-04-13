@@ -1,0 +1,39 @@
+/* 控制台（Bootstrap 之上）补充样式 */
+.table code {
+  font-size: 0.85em;
+}
+
+.cell-truncate {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge.kind-gen {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.badge.kind-orch {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.badge.kind-custom {
+  background: #d1fae5;
+  color: #047857;
+}
+
+#row-fields-container textarea.code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8125rem;
+}
+
+.export-cards .card {
+  transition: box-shadow 0.15s ease;
+}
+
+.export-cards .card:hover {
+  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08);
+}

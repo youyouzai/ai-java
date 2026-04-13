@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API 编排器 · Model API Platform</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/drawflow@0.0.59/dist/drawflow.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="page-orchestrator">
+    <div id="orch-toast" class="orch-toast hidden" role="status"></div>
+
+    <header class="top">
+      <div class="brand">
+        <a href="/" class="logo-link" title="返回首页"><span class="logo">◇</span></a>
+        <div>
+          <h1>API 编排器</h1>
+          <p class="sub">画布需在下方展开区域编辑（可见区域加载）；支持 JSON 线性步骤</p>
+        </div>
+      </div>
+      <nav class="top-links">
+        <a class="top-link" href="/">← 返回平台首页</a>
+      </nav>
+    </header>
+
+    <main class="layout layout-wide">
+      <section class="orch-intro card">
+        <h2 class="orch-intro-title">使用说明</h2>
+        <ol class="orch-steps-list">
+          <li>点击 <strong>新建（画布）</strong> 或某条的 <strong>画布编辑</strong>，先展开画布区域。</li>
+          <li>从左栏拖选节点，在画布上连线；点选节点后在右侧填写属性。</li>
+          <li>填写上方 <strong>名称</strong>、<strong>对外路径</strong>（如 <code>/api/flow/orders</code>），点 <strong>保存编排</strong>。</li>
+          <li>保存成功后会提示并刷新列表；对外路径需全局唯一（方法 + 路径）。</li>
+        </ol>
+      </section>
+
+      <div class="toolbar orch-toolbar">
+        <h2 class="orch-h2">编排列表</h2>
+        <button type="button" class="btn primary" id="btn-new-orch-canvas">新建（画布）</button>
+        <button type="button" class="btn" id="btn-new-orch">新建（JSON）</button>
+        <button type="button" class="btn" id="btn-orch-refresh">刷新列表</button>
+      </div>
+
+      <!-- 画布编辑器：默认隐藏，展开后在可见 DOM 中初始化 Drawflow（避免保存无效） -->
+      <section id="workflow-panel" class="workflow-panel hidden" aria-label="画布编排编辑器">
+        <div class="workflow-panel-head">
+          <h2 id="workflow-panel-title">画布编排</h2>
+          <div class="workflow-panel-head-actions">
+            <span id="wf-status" class="wf-status" aria-live="polite"></span>
+            <button type="button" class="btn" id="wf-close">收起画布</button>
+          </div>
+        </div>
+        <div class="workflow-shell">
+          <div class="workflow-top">
+            <div class="workflow-meta">
+              <label class="wf-meta-label"
+                >名称 <span class="req">*</span>
+                <input type="text" id="wf-name" class="wf-inp-lg" placeholder="例如：订单查询流" />
+              </label>
+              <label class="wf-meta-label"
+                >对外路径 <span class="req">*</span>
+                <input type="text" id="wf-path" class="wf-inp-lg" placeholder="/api/flow/myflow" />
+              </label>
+              <label class="wf-meta-label"
+                >HTTP
+                <select id="wf-method" class="select">
+                  <option>GET</option>
+                  <option selected>POST</option>
+                  <option>PUT</option>
+                  <option>PATCH</option>
+                  <option>DELETE</option>
+                </select>
+              </label>
+            </div>
+            <div class="workflow-top-actions">
+              <button type="button" class="btn sm" id="wf-zoom-out" title="缩小">−</button>
+              <button type="button" class="btn sm" id="wf-zoom-in" title="放大">+</button>
+              <button type="button" class="btn sm" id="wf-clear">清空画布</button>
+              <button type="button" class="btn primary" id="wf-save">保存编排</button>
+            </div>
+          </div>
+          <p class="hint wf-hint">
+            左侧添加节点并连线。节点上的数字 ID 可用于模板 <code>{{nodeOutputs.1}}</code>。JS 节点必须 <code>return</code>。
+          </p>
+          <div class="workflow-main">
+            <aside class="wf-palette">
+              <div class="wf-pal-title">节点</div>
+              <button type="button" class="btn wf-palette-btn" data-add="start">开始</button>
+              <button type="button" class="btn wf-palette-btn" data-add="model">模型 CRUD</button>
+              <button type="button" class="btn wf-palette-btn" data-add="http">HTTP</button>
+              <button type="button" class="btn wf-palette-btn" data-add="code">JS 代码</button>
+              <button type="button" class="btn wf-palette-btn" data-add="transform">数据映射</button>
+            </aside>
+            <div id="drawflow" class="wf-canvas-host"></div>
+            <aside class="wf-props">
+              <div class="wf-props-title">节点属性</div>
+              <div id="wf-props-body"><p class="hint">点击画布中的节点</p></div>
+            </aside>
+          </div>
+          <p class="hint wf-security">代码在服务端 vm 中运行；请勿对不可信用户开放此能力。</p>
+        </div>
+      </section>
+
+      <div id="orch-list" class="card-list orch-list"></div>
+    </main>
+
+    <dialog id="dlg-orch" class="modal">
+      <form method="dialog" id="form-orch" class="modal-body">
+        <h3 id="dlg-orch-title">新建编排</h3>
+        <input type="hidden" id="orch-edit-id" />
+        <label>名称 <input id="orch-name" required /></label>
+        <label>说明 <textarea id="orch-desc" rows="2"></textarea></label>
+        <label>对外路径 <span class="req">*</span> <input id="orch-path" required placeholder="/api/flow/xxx" /></label>
+        <label>HTTP 方法
+          <select id="orch-method">
+            <option>GET</option>
+            <option selected>POST</option>
+            <option>PUT</option>
+            <option>PATCH</option>
+            <option>DELETE</option>
+          </select>
+        </label>
+        <label>步骤 JSON <span class="req">*</span>
+          <textarea id="orch-steps" rows="10" class="code" required></textarea>
+        </label>
+        <p class="hint">
+          示例：<code>[{"modelName":"Product","op":"list"}]</code> ；下一步可用
+          <code>{{steps.0.data.0.id}}</code>。
+        </p>
+        <p class="error" id="orch-error"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="orch-cancel">取消</button>
+          <button type="submit" class="btn primary">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="https://cdn.jsdelivr.net/npm/drawflow@0.0.59/dist/drawflow.min.js"></script>
+    <script src="/orchestrator.js" type="module"></script>
+  </body>
+</html>

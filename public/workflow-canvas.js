@@ -104,6 +104,18 @@ function addNode(type) {
         nodeHtml('映射', '模板 / JSON')
       );
       break;
+    case 'sql':
+      editor.addNode(
+        'sql',
+        1,
+        1,
+        x,
+        y,
+        'wf-node-sql',
+        { sql: 'SELECT 1 AS ok' },
+        nodeHtml('SQL', '查询 / DML')
+      );
+      break;
     default:
       break;
   }
@@ -125,12 +137,12 @@ function renderProps() {
   const body = document.getElementById('wf-props-body');
   if (!body) return;
   if (selectedNodeId == null) {
-    body.innerHTML = '<p class="hint">点击节点进行配置</p>';
+    body.innerHTML = '<p class="hint mb-0 text-muted small">—</p>';
     return;
   }
   const node = readNode(editor, selectedNodeId);
   if (!node) {
-    body.innerHTML = '<p class="hint">节点不存在</p>';
+    body.innerHTML = '<p class="hint mb-0 text-muted small">—</p>';
     return;
   }
   const type = node.name;
@@ -138,7 +150,7 @@ function renderProps() {
   const id = selectedNodeId;
 
   if (type === 'start') {
-    body.innerHTML = '<p class="hint">开始节点将 HTTP 请求体作为下游的 <code>input</code>。</p>';
+    body.innerHTML = '<p class="hint mb-0 text-muted small">—</p>';
     return;
   }
 
@@ -151,8 +163,7 @@ function renderProps() {
        <label>id 模板 <input data-field="id" placeholder="{{body.id}}" class="wf-inp"/></label>
        <label>body 模板 (JSON) <textarea data-field="body" rows="3" class="wf-ta"></textarea></label>
        <label>limit <input data-field="limit" class="wf-inp" placeholder="100"/></label>
-       <label>offset <input data-field="offset" class="wf-inp" placeholder="0"/></label>
-       <p class="hint">模板：<code>{{body.x}}</code>、<code>{{nodeOutputs.节点ID}}</code></p>`;
+       <label>offset <input data-field="offset" class="wf-inp" placeholder="0"/></label>`;
     body.querySelectorAll('[data-field]').forEach((el) => {
       const f = el.dataset.field;
       el.value = d[f] != null ? String(d[f]) : '';
@@ -190,8 +201,7 @@ function renderProps() {
   }
 
   if (type === 'code') {
-    body.innerHTML = `<label>JavaScript（须 <code>return</code>）<textarea data-field="code" rows="14" class="wf-ta wf-code"></textarea></label>
-       <p class="hint"><code>input</code>、<code>ctx.body</code>、<code>ctx.nodeOutputs</code></p>`;
+    body.innerHTML = `<label>JavaScript <textarea data-field="code" rows="14" class="wf-ta wf-code"></textarea></label>`;
     body.querySelector('[data-field="code"]').value = d.code != null ? String(d.code) : 'return input;\n';
     wirePropsForm(body, id, (root) => ({
       code: root.querySelector('[data-field="code"]').value
@@ -221,7 +231,16 @@ function renderProps() {
     return;
   }
 
-  body.innerHTML = `<p class="hint">未知类型: ${escapeHtml(type)}</p>`;
+  if (type === 'sql') {
+    body.innerHTML = `<label>SQL <textarea data-field="sql" rows="10" class="wf-ta wf-code" placeholder="SELECT …"></textarea></label>`;
+    body.querySelector('[data-field="sql"]').value = d.sql != null ? String(d.sql) : '';
+    wirePropsForm(body, id, (root) => ({
+      sql: root.querySelector('[data-field="sql"]').value
+    }));
+    return;
+  }
+
+  body.innerHTML = `<p class="hint mb-0 text-muted small">${escapeHtml(type)}</p>`;
 }
 
 function escapeHtml(s) {
@@ -300,7 +319,8 @@ function setWfStatus(msg, kind) {
   const el = document.getElementById('wf-status');
   if (!el) return;
   el.textContent = msg || '';
-  el.className = 'wf-status' + (kind ? ` wf-status--${kind}` : '');
+  el.classList.remove('wf-status--ok', 'wf-status--err', 'wf-status--pending');
+  if (kind) el.classList.add(`wf-status--${kind}`);
 }
 
 function showWorkflowPanel(show) {
@@ -322,7 +342,7 @@ export async function openWorkflowCanvas(opts) {
   }
 
   showWorkflowPanel(true);
-  titleEl.textContent = opts.orch?.id ? '编辑画布编排' : '新建画布编排';
+  if (titleEl) titleEl.textContent = opts.orch?.id ? '编辑' : '新建';
   panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
   const ok = await ensureEditorAfterVisible();
@@ -351,7 +371,7 @@ export async function openWorkflowCanvas(opts) {
       if (full.workflow) {
         editor.import(full.workflow);
       }
-      setWfStatus('已加载，修改后请保存', 'ok');
+      setWfStatus('已加载', 'ok');
     } catch (e) {
       setWfStatus(e.message || '加载失败', 'err');
       opts.toast?.(e.message || '加载失败', 'err');
@@ -363,7 +383,7 @@ export async function openWorkflowCanvas(opts) {
     methodEl.value = 'POST';
     editor.clear();
     addNode('start');
-    setWfStatus('已添加「开始」节点，请继续添加节点并连线', 'ok');
+    setWfStatus('已添加开始节点', 'ok');
   }
 
   selectedNodeId = null;
@@ -378,7 +398,7 @@ export async function openWorkflowCanvas(opts) {
     const outputPath = pathEl.value.trim();
     const method = methodEl.value;
     if (!name || !outputPath) {
-      setWfStatus('请填写名称与对外路径', 'err');
+      setWfStatus('请填写名称与路径', 'err');
       opts.toast?.('请填写名称与对外路径', 'err');
       return;
     }
@@ -392,7 +412,7 @@ export async function openWorkflowCanvas(opts) {
     }
     const n = countNodesInExport(exported);
     if (n < 1) {
-      setWfStatus('画布为空，请先添加节点', 'err');
+      setWfStatus('画布为空', 'err');
       opts.toast?.('画布为空，无法保存', 'err');
       return;
     }
@@ -419,7 +439,7 @@ export async function openWorkflowCanvas(opts) {
         });
         if (created?.id) editingId = created.id;
       }
-      setWfStatus('保存成功（可继续编辑或收起）', 'ok');
+      setWfStatus('已保存', 'ok');
       opts.toast?.('编排已保存', 'ok');
       await opts.onSaved?.();
     } catch (e) {
@@ -437,14 +457,14 @@ export async function openWorkflowCanvas(opts) {
 function wireCloseAndZoom() {
   document.getElementById('wf-close')?.addEventListener('click', () => {
     if (document.body.classList.contains('page-orchestrator-canvas')) {
-      window.location.href = new URL('orchestrator.html', window.location.href).toString();
+      window.location.href = new URL('/#orch', window.location.origin).href;
       return;
     }
     showWorkflowPanel(false);
     setWfStatus('');
     selectedNodeId = null;
     const body = document.getElementById('wf-props-body');
-    if (body) body.innerHTML = '<p class="hint">点击画布中的节点</p>';
+    if (body) body.innerHTML = '<p class="hint mb-0 text-muted small">—</p>';
   });
 
   document.getElementById('wf-zoom-in')?.addEventListener('click', () => {
@@ -480,3 +500,10 @@ document.querySelectorAll('.wf-palette-btn').forEach((btn) => {
 });
 
 wireCloseAndZoom();
+
+/** 容器尺寸变化后刷新 Drawflow（全屏画布页 resize 用） */
+export function refreshWorkflowEditorViewport() {
+  if (editor && typeof editor.zoom_refresh === 'function') {
+    requestAnimationFrame(() => editor.zoom_refresh());
+  }
+}

@@ -57,7 +57,7 @@ for (const p of LISTEN_PORTS) {
   http.createServer(app).listen(p, () => {
     console.log(`Model API Platform listening on http://localhost:${p}`);
     console.log(
-      `  管理界面: http://localhost:${p}/  编排列表: http://localhost:${p}/orchestrator.html  画布: http://localhost:${p}/orchestrator-canvas.html`
+      `  管理界面: http://localhost:${p}/  编排(顶栏): http://localhost:${p}/#orch  画布: http://localhost:${p}/orchestrator-canvas.html`
     );
     console.log(`  管理 API: /api/models  发布建表: POST /api/models/:id/publish`);
     console.log(`  数据 API: /api/data/:modelName  导出: /api/export/openapi.json /api/export/sql`);

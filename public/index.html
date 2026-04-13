@@ -58,6 +58,18 @@
             <li class="nav-item" role="presentation">
               <button
                 class="nav-link px-3"
+                id="tab-orch-btn"
+                data-bs-toggle="tab"
+                data-bs-target="#tab-orch"
+                type="button"
+                role="tab"
+              >
+                编排
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button
+                class="nav-link px-3"
                 id="tab-export-btn"
                 data-bs-toggle="tab"
                 data-bs-target="#tab-export"
@@ -100,13 +112,10 @@
         </div>
 
         <div class="tab-pane fade" id="tab-apis" role="tabpanel">
-          <p class="small text-muted mb-2">
-            <strong>新增 API</strong>仅支持以下两种方式（清单中可对已有条目查看、编辑或删除；历史「自定义」类型仍可维护）。
-          </p>
           <div class="d-flex flex-wrap align-items-stretch gap-2 mb-3">
-            <a class="btn btn-primary btn-sm align-self-center" href="/orchestrator.html">
+            <button type="button" class="btn btn-primary btn-sm align-self-center" id="btn-goto-orch-tab">
               <i class="bi bi-diagram-3"></i> 画布编排
-            </a>
+            </button>
             <div class="input-group input-group-sm align-self-center sync-from-model-group">
               <span class="input-group-text text-nowrap">从模型生成</span>
               <select id="sync-model-select" class="form-select" aria-label="已发布模型">
@@ -145,21 +154,34 @@
               <option value="100">100</option>
             </select>
             <span id="apis-pager-info" class="small text-muted"></span>
-            <div class="ms-auto d-flex gap-1">
+            <div class="d-flex gap-1">
               <button type="button" class="btn btn-sm btn-outline-secondary" id="apis-prev">上一页</button>
               <button type="button" class="btn btn-sm btn-outline-secondary" id="apis-next">下一页</button>
             </div>
           </div>
         </div>
 
+        <div class="tab-pane fade" id="tab-orch" role="tabpanel">
+          <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-new-orch-canvas">
+              <i class="bi bi-diagram-3"></i> 新建（画布）
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="btn-new-orch">
+              <i class="bi bi-braces"></i> 新建（JSON）
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-orch-refresh">
+              <i class="bi bi-arrow-clockwise"></i> 刷新
+            </button>
+          </div>
+          <div id="orch-list"></div>
+        </div>
+
         <div class="tab-pane fade" id="tab-export" role="tabpanel">
-          <p class="text-muted small">生成 DDL、OpenAPI 与 JSON 包（与后端路由一致）。</p>
           <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 export-cards">
             <div class="col">
               <a class="card h-100 text-decoration-none text-dark" href="/api/export/sql" download="schema.sql">
                 <div class="card-body">
                   <strong>建表 SQL</strong>
-                  <p class="small text-muted mb-0">已发布模型 DDL</p>
                 </div>
               </a>
             </div>
@@ -167,7 +189,6 @@
               <a class="card h-100 text-decoration-none text-dark" href="/api/export/openapi.json" download="openapi.json">
                 <div class="card-body">
                   <strong>OpenAPI 3.0</strong>
-                  <p class="small text-muted mb-0">REST 文档 JSON</p>
                 </div>
               </a>
             </div>
@@ -175,7 +196,6 @@
               <a class="card h-100 text-decoration-none text-dark" href="/api/export/models.json" download="models.json">
                 <div class="card-body">
                   <strong>模型 JSON</strong>
-                  <p class="small text-muted mb-0">全部模型定义</p>
                 </div>
               </a>
             </div>
@@ -183,7 +203,6 @@
               <a class="card h-100 text-decoration-none text-dark" href="/api/export/apis.json" download="apis.json">
                 <div class="card-body">
                   <strong>API JSON</strong>
-                  <p class="small text-muted mb-0">清单与编排摘要</p>
                 </div>
               </a>
             </div>
@@ -191,25 +210,10 @@
               <a class="card h-100 text-decoration-none text-dark" href="/api/export/full.json" download="full.json">
                 <div class="card-body">
                   <strong>全量包</strong>
-                  <p class="small text-muted mb-0">含 SQL 与 OpenAPI</p>
                 </div>
               </a>
             </div>
           </div>
-
-          <details class="mt-4">
-            <summary class="text-secondary small user-select-none">功能清单（交互说明）</summary>
-            <ul class="small text-muted mt-2 mb-0">
-              <li>
-                <strong>数据模型</strong>：<strong>查</strong>列表与详情；<strong>增</strong>新建；<strong>改</strong>草稿可改字段，已发布仅可改显示名/说明；<strong>删</strong>仅草稿；已发布可<strong>生成
-                API</strong>、<strong>表数据</strong>、<strong>导出</strong>（JSON / SQL / OpenAPI）。
-              </li>
-              <li>
-                <strong>API</strong>：<strong>新增</strong>仅「画布编排」或「从模型生成」；清单内可<strong>查 / 改 / 删</strong>（generated 仅元数据，编排可改路径/方法，历史自定义类型仍可编辑）。
-              </li>
-              <li><strong>导出</strong>：DDL / OpenAPI / JSON 下载。</li>
-            </ul>
-          </details>
         </div>
       </div>
     </div>
@@ -331,7 +335,6 @@
                 </div>
               </div>
               <div id="section-api-generated" class="d-none">
-                <p class="small text-muted">路由与元数据由平台固定，仅可调整展示与启用状态。</p>
                 <div class="mb-2">
                   <label class="form-label">路径</label>
                   <input type="text" class="form-control" id="api-gen-path" readonly />
@@ -368,10 +371,14 @@
                 </div>
               </div>
               <div id="section-api-orch" class="d-none">
-                <p class="small text-muted">
-                  画布类请在 <a href="/orchestrator-canvas.html" target="_blank">画布编排</a> 修改；JSON 步骤在
-                  <a href="/orchestrator.html" target="_blank">编排列表</a> 用 JSON 编辑。
-                </p>
+                <div class="mb-3 d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-api-orch-open-canvas">
+                    打开画布页
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-api-orch-goto-tab">
+                    编排 · JSON
+                  </button>
+                </div>
                 <div class="mb-3">
                   <label class="form-label">路径 <span class="text-danger">*</span></label>
                   <input type="text" class="form-control" id="api-orch-path" />
@@ -416,7 +423,7 @@
                 <option value="100">100</option>
               </select>
               <span id="table-pager-info" class="small text-muted"></span>
-              <div class="ms-auto d-flex flex-wrap gap-1">
+              <div class="d-flex flex-wrap gap-1">
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="table-prev">上一页</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="table-next">下一页</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="table-refresh">刷新</button>
@@ -451,6 +458,54 @@
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+              <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 编排 JSON（与 orch-list-core 共用 id） -->
+    <div class="modal fade" id="modalOrchJson" tabindex="-1" aria-labelledby="dlg-orch-title" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <form id="form-orch">
+            <div class="modal-header">
+              <h5 class="modal-title" id="dlg-orch-title">新建编排</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+              <input type="hidden" id="orch-edit-id" />
+              <div class="mb-2">
+                <label class="form-label">名称</label>
+                <input type="text" class="form-control" id="orch-name" required />
+              </div>
+              <div class="mb-2">
+                <label class="form-label">说明</label>
+                <textarea class="form-control" id="orch-desc" rows="2"></textarea>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">对外路径 <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="orch-path" required placeholder="/api/flow/xxx" />
+              </div>
+              <div class="mb-2">
+                <label class="form-label">HTTP 方法</label>
+                <select class="form-select" id="orch-method">
+                  <option>GET</option>
+                  <option selected>POST</option>
+                  <option>PUT</option>
+                  <option>PATCH</option>
+                  <option>DELETE</option>
+                </select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">步骤 JSON <span class="text-danger">*</span></label>
+                <textarea class="form-control font-monospace small" id="orch-steps" rows="10" required></textarea>
+              </div>
+              <div class="text-danger small" id="orch-error"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" id="orch-cancel" data-bs-dismiss="modal">取消</button>
               <button type="submit" class="btn btn-primary">保存</button>
             </div>
           </form>

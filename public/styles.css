@@ -49,6 +49,24 @@ body {
   gap: 0.75rem;
 }
 
+.top-canvas {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.top-nav-cluster {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.top-page-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
 .logo-link {
   text-decoration: none;
   color: inherit;
@@ -602,26 +620,83 @@ body {
   overflow: hidden;
 }
 
-.workflow-panel-head {
+/* 画布页顶栏：导航 + 元数据 + 操作 + 状态 单行 */
+.workflow-compact-bar {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  gap: 0.45rem 0.55rem;
+  padding: 0.3rem 0.65rem;
   background: #e8eef5;
   border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
 }
 
-.workflow-panel-head h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.workflow-panel-head-actions {
+.wf-compact-nav {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.35rem 0.5rem;
+  flex-shrink: 0;
+}
+
+.wf-compact-logo .logo {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.wf-toolbar-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  max-width: 6.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workflow-compact-bar .wf-compact-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.workflow-compact-bar .workflow-meta > .wf-meta-label:nth-child(1) {
+  flex: 0 1 11rem;
+  min-width: 6.5rem;
+  max-width: 14rem;
+}
+
+.workflow-compact-bar .workflow-meta > .wf-meta-label:nth-child(2) {
+  flex: 1 1 14rem;
+  min-width: 9rem;
+  max-width: 28rem;
+}
+
+.workflow-compact-bar .workflow-meta > .wf-meta-label:nth-child(3) {
+  flex: 0 0 auto;
+}
+
+.workflow-compact-bar .workflow-meta > .wf-meta-label:nth-child(1) .wf-inp-lg {
+  min-width: 5rem;
+}
+
+.workflow-compact-bar .workflow-meta > .wf-meta-label:nth-child(2) .wf-inp-lg {
+  min-width: 8rem;
+}
+
+.wf-compact-actions {
+  flex-shrink: 0;
+}
+
+.wf-compact-status {
+  margin-left: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(14rem, 30vw);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wf-status {
@@ -661,15 +736,7 @@ body {
   white-space: nowrap;
 }
 
-.workflow-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-/* 名称、对外路径、HTTP 同一行；窄屏横向滚动避免折行 */
+/* 名称、路径、HTTP 同一行；窄屏横向滚动避免折行 */
 .workflow-meta {
   display: flex;
   flex-flow: row nowrap;
@@ -811,6 +878,10 @@ body {
   font-size: 0.78rem;
 }
 
+.wf-canvas-host .drawflow .drawflow-node.wf-node-sql {
+  border-left: 3px solid #0d9488;
+}
+
 .wf-node-card {
   padding: 0.35rem 0.5rem;
   font-size: 0.75rem;
@@ -851,4 +922,68 @@ body {
   border-color: var(--border);
   color: var(--text);
   background: var(--surface);
+}
+
+/* —— 独立画布页：整页视口高度，中间 Drawflow 撑满剩余空间 —— */
+.page-orchestrator-canvas {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.page-orchestrator-canvas > .layout.layout-wide {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0.35rem 0.75rem 0.5rem;
+  box-sizing: border-box;
+}
+
+.page-orchestrator-canvas #workflow-panel.workflow-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+.page-orchestrator-canvas .workflow-panel .workflow-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 0.65rem 0.45rem;
+  gap: 0.35rem;
+}
+
+.page-orchestrator-canvas .workflow-compact-bar,
+.page-orchestrator-canvas .wf-hint,
+.page-orchestrator-canvas .wf-security {
+  flex-shrink: 0;
+}
+
+.page-orchestrator-canvas .workflow-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.page-orchestrator-canvas .wf-canvas-host {
+  min-height: 0;
+  height: 100%;
+  max-height: none;
+}
+
+.page-orchestrator-canvas .wf-palette,
+.page-orchestrator-canvas .wf-props {
+  min-height: 0;
+  max-height: none;
+  align-self: stretch;
 }

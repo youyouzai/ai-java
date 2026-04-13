@@ -3,6 +3,7 @@ import { drawflowToGraph, topologicalSort } from './drawflowGraph.js';
 import { getModelByName } from './modelService.js';
 import * as crud from './crudService.js';
 import { resolveValue } from './templateResolver.js';
+import { runOrchestrationSql } from './workflowSql.js';
 
 function buildTemplateCtx(ctx, input) {
   return {
@@ -170,6 +171,13 @@ async function executeNode(node, input, ctx) {
     const template = data.template;
     if (template == null) return input;
     return resolveValue(template, { ...tcx, input });
+  }
+
+  if (t === 'sql') {
+    const sqlTpl = data.sql != null ? String(data.sql) : '';
+    if (!sqlTpl.trim()) throw new Error('SQL 节点缺少 sql');
+    const resolved = String(resolveValue(sqlTpl, tcx)).trim();
+    return await runOrchestrationSql(resolved);
   }
 
   throw new Error(`未知节点类型: ${t}`);

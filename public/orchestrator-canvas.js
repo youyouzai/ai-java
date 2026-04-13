@@ -1,5 +1,5 @@
 import { api } from './api-client.js';
-import { openWorkflowCanvas } from './workflow-canvas.js';
+import { openWorkflowCanvas, refreshWorkflowEditorViewport } from './workflow-canvas.js';
 
 let modelsCache = [];
 
@@ -67,4 +67,7 @@ async function bootCanvasPage() {
   await runOpen(null);
 }
 
-bootCanvasPage();
+void bootCanvasPage().then(() => {
+  window.addEventListener('resize', refreshWorkflowEditorViewport);
+  setTimeout(refreshWorkflowEditorViewport, 300);
+});

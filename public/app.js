@@ -1,4 +1,9 @@
 import { api } from './api-client.js';
+import {
+  mountOrchestrationList,
+  setOrchestrationListToast,
+  loadOrchestrationList
+} from './orch-list-core.js';
 
 let modelsCache = [];
 let apisCache = [];
@@ -56,7 +61,7 @@ function renderModelsTable() {
   tb.innerHTML = '';
   if (!modelsCache.length) {
     tb.innerHTML =
-      '<tr><td colspan="5" class="text-muted text-center py-4">暂无模型，点击「新建模型」开始。</td></tr>';
+      '<tr><td colspan="5" class="text-muted text-center py-4">暂无模型</td></tr>';
     return;
   }
   for (const m of modelsCache) {
@@ -84,12 +89,22 @@ function renderModelsTable() {
     addBtn('btn-outline-primary', 'bi-pencil', '编辑', () => openModelForm(m));
     if (!m.published) {
       addBtn('btn-outline-success', 'bi-cloud-upload', '发布', () => publishModel(m.id));
-      addBtn('btn-outline-danger', 'bi-trash', '删除', () => deleteModel(m.id));
     }
     if (m.published) {
       addBtn('btn-outline-success', 'bi-lightning-charge', '生成 API', () => syncModelApis(m.id));
       addBtn('btn-outline-primary', 'bi-table', '表数据', () => openTableDataDialog(m));
     }
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn btn-sm btn-outline-danger me-1 mb-1';
+    delBtn.innerHTML = '<i class="bi bi-trash"></i> 删除';
+    if (m.published) {
+      delBtn.disabled = true;
+      delBtn.title = '已发布模型暂不可删除';
+    } else {
+      delBtn.addEventListener('click', () => deleteModel(m.id));
+    }
+    td.appendChild(delBtn);
     const exportGroup = document.createElement('div');
     exportGroup.className = 'btn-group me-1 mb-1';
     exportGroup.innerHTML = `
@@ -166,7 +181,7 @@ function renderApisTable() {
   tb.innerHTML = '';
   if (!apisCache.length) {
     tb.innerHTML =
-      '<tr><td colspan="7" class="text-muted text-center py-4">暂无 API。请使用上方「画布编排」或「从模型生成」新增。</td></tr>';
+      '<tr><td colspan="7" class="text-muted text-center py-4">暂无 API</td></tr>';
     updateApisPagerUI();
     return;
   }
@@ -543,6 +558,19 @@ document.getElementById('form-api').addEventListener('submit', async (e) => {
   } catch (ex) {
     err.textContent = ex.message || String(ex);
   }
+});
+
+document.getElementById('btn-api-orch-open-canvas')?.addEventListener('click', () => {
+  const id = document.getElementById('api-edit-id')?.value?.trim();
+  const u = new URL('orchestrator-canvas.html', window.location.href);
+  if (id) u.searchParams.set('canvas', id);
+  window.open(u.toString(), '_blank', 'noopener,noreferrer');
+});
+
+document.getElementById('btn-api-orch-goto-orch-tab')?.addEventListener('click', () => {
+  bootstrap.Modal.getInstance(document.getElementById('modalApiEditor'))?.hide();
+  const tabBtn = document.getElementById('tab-orch-btn');
+  if (tabBtn) bootstrap.Tab.getOrCreateInstance(tabBtn).show();
 });
 
 async function loadApis() {
@@ -944,5 +972,24 @@ document.querySelectorAll('#mainTabs button[data-bs-toggle="tab"]').forEach((el)
     if (inst) inst.hide();
   });
 });
+
+setOrchestrationListToast((msg, kind) => toast(msg, kind === 'err' ? 'danger' : 'success'));
+
+mountOrchestrationList();
+
+document.getElementById('tab-orch-btn')?.addEventListener('shown.bs.tab', () => {
+  loadOrchestrationList().catch((e) => toast(e.message, 'danger'));
+});
+
+document.getElementById('btn-goto-orch-tab')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  const tabBtn = document.getElementById('tab-orch-btn');
+  if (tabBtn) bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+});
+
+if (window.location.hash === '#orch') {
+  const tabBtn = document.getElementById('tab-orch-btn');
+  if (tabBtn) queueMicrotask(() => bootstrap.Tab.getOrCreateInstance(tabBtn).show());
+}
 
 refreshWorkspace().catch((e) => console.error(e));

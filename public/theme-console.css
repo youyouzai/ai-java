@@ -1,4 +1,94 @@
 /* 控制台（Bootstrap 之上）补充样式 */
+
+/* 顶栏：页面菜单与标题同左对齐 */
+@media (min-width: 768px) {
+  .app-console-body .navbar .navbar-collapse {
+    flex-grow: 0;
+  }
+}
+
+/* 顶栏：页面菜单（与深色 navbar 搭配） */
+.navbar-app-tabs .nav-link {
+  color: rgba(255, 255, 255, 0.82);
+  border-radius: var(--bs-border-radius);
+  white-space: nowrap;
+}
+
+.navbar-app-tabs .nav-link:hover,
+.navbar-app-tabs .nav-link:focus {
+  color: #fff;
+}
+
+.navbar-app-tabs .nav-link.active {
+  color: var(--bs-primary);
+  background-color: #fff;
+  font-weight: 600;
+}
+
+/* API 页：从模型生成 = 标签 + 下拉 + 同步，一整段 input-group */
+.sync-from-model-group {
+  flex: 1 1 auto;
+  min-width: min(100%, 16rem);
+  max-width: 26rem;
+}
+
+.sync-from-model-group .form-select {
+  min-width: 0;
+}
+
+/* 整页纵向铺满，数据模型表格区域占满剩余视口 */
+.app-console-body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-console-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-tab-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-tab-content > .tab-pane.active.show {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.models-tab-pane .models-table-viewport {
+  flex: 1 1 auto;
+  min-height: 12rem;
+  overflow: auto;
+}
+
+.models-table-viewport thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 var(--bs-border-color);
+}
+
+.models-table-viewport thead.table-light th {
+  background-color: var(--bs-table-bg);
+}
+
+/* 避免下拉菜单在滚动容器内被算进高度而出现多余滚动条 */
+.models-table-viewport .dropdown-menu {
+  max-height: none;
+  overflow: visible;
+}
+
 .table code {
   font-size: 0.85em;
 }

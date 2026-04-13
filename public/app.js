@@ -4,6 +4,11 @@ let modelsCache = [];
 let apisCache = [];
 let apiDetailContextId = null;
 
+const apisPagerState = {
+  page: 1,
+  pageSize: 20
+};
+
 function showModal(elId) {
   bootstrap.Modal.getOrCreateInstance(document.getElementById(elId)).show();
 }
@@ -105,6 +110,12 @@ function renderModelsTable() {
     td.appendChild(exportGroup);
     tb.appendChild(tr);
   }
+  /** 表格区域有 overflow:auto，默认 absolute 下拉会撑出滚动条；改用 fixed 策略贴视口定位 */
+  document.querySelectorAll('#models-table [data-bs-toggle="dropdown"]').forEach((toggle) => {
+    bootstrap.Dropdown.getOrCreateInstance(toggle, {
+      popperConfig: { strategy: 'fixed' }
+    });
+  });
 }
 
 function kindBadgeClass(kind) {
@@ -113,15 +124,60 @@ function kindBadgeClass(kind) {
   return 'kind-custom';
 }
 
+/** 编排类 API 与 orchestrations 表同 id，直接进入编排画布编辑 */
+function openOrchestrationInCanvas(orchId) {
+  if (!orchId) return;
+  window.location.href = `/orchestrator-canvas.html?canvas=${encodeURIComponent(orchId)}`;
+}
+
+function maxApisPage() {
+  const total = apisCache.length;
+  const { pageSize } = apisPagerState;
+  if (total === 0) return 1;
+  return Math.max(1, Math.ceil(total / pageSize));
+}
+
+function updateApisPagerUI() {
+  const info = document.getElementById('apis-pager-info');
+  const prev = document.getElementById('apis-prev');
+  const next = document.getElementById('apis-next');
+  const sizeSel = document.getElementById('apis-page-size');
+  if (!info || !prev || !next) return;
+
+  const total = apisCache.length;
+  const { page, pageSize } = apisPagerState;
+  const max = maxApisPage();
+  if (page > max) apisPagerState.page = max;
+
+  const p = apisPagerState.page;
+  const from = total === 0 ? 0 : (p - 1) * pageSize + 1;
+  const to = Math.min(p * pageSize, total);
+  info.textContent = `共 ${total} 条 · 第 ${p} / ${max} 页 · 本页 ${from}–${to}`;
+  prev.disabled = p <= 1 || total === 0;
+  next.disabled = p >= max || total === 0;
+
+  if (sizeSel && String(pageSize) !== sizeSel.value) {
+    sizeSel.value = String([10, 20, 50, 100].includes(pageSize) ? pageSize : 20);
+  }
+}
+
 function renderApisTable() {
   const tb = document.querySelector('#apis-table tbody');
   tb.innerHTML = '';
   if (!apisCache.length) {
     tb.innerHTML =
       '<tr><td colspan="7" class="text-muted text-center py-4">暂无 API。请使用上方「画布编排」或「从模型生成」新增。</td></tr>';
+    updateApisPagerUI();
     return;
   }
-  for (const a of apisCache) {
+
+  const max = maxApisPage();
+  if (apisPagerState.page > max) apisPagerState.page = max;
+  const { page, pageSize } = apisPagerState;
+  const start = (page - 1) * pageSize;
+  const pageRows = apisCache.slice(start, start + pageSize);
+
+  for (const a of pageRows) {
     const tr = document.createElement('tr');
     const en = a.enabled
       ? '<span class="badge bg-success">是</span>'
@@ -145,17 +201,20 @@ function renderApisTable() {
       td.appendChild(b);
     };
     addBtn('btn-outline-secondary', 'bi-eye', '查看', () => openApiDetail(a.id));
-    addBtn('btn-outline-primary', 'bi-pencil', '编辑', () => openApiEditor(a));
+    addBtn('btn-outline-primary', 'bi-pencil', '编辑', () =>
+      a.kind === 'orchestration' ? openOrchestrationInCanvas(a.id) : openApiEditor(a)
+    );
     addBtn('btn-outline-danger', 'bi-trash', '删除', () => deleteApiRow(a));
     tb.appendChild(tr);
   }
+  updateApisPagerUI();
 }
 
 function fillSyncModelSelect() {
   const sel = document.getElementById('sync-model-select');
   if (!sel) return;
   const cur = sel.value;
-  sel.innerHTML = '<option value="">— 已发布模型 —</option>';
+  sel.innerHTML = '<option value="">— 选择模型 —</option>';
   for (const m of modelsCache.filter((x) => x.published)) {
     const o = document.createElement('option');
     o.value = m.id;
@@ -209,7 +268,7 @@ async function openModelDetail(id) {
 
 async function publishModel(id) {
   try {
-    await api(`/api/models/${id}/publish`, { method: 'POST' });
+    await api(`/api/models/${id}/publish`, { method: 'POST', body: {} });
     toast('发布成功');
     await refreshWorkspace();
   } catch (e) {
@@ -224,7 +283,7 @@ async function syncModelApis(id) {
     return;
   }
   try {
-    await api(`/api/models/${id}/sync-generated-apis`, { method: 'POST' });
+    await api(`/api/models/${id}/sync-generated-apis`, { method: 'POST', body: {} });
     toast('已同步该模型的 5 条 CRUD API');
     await refreshWorkspace();
   } catch (e) {
@@ -385,7 +444,9 @@ document.getElementById('btn-api-detail-edit').addEventListener('click', () => {
   if (!apiDetailContextId) return;
   hideModal('modalApiDetail');
   const a = apisCache.find((x) => x.id === apiDetailContextId);
-  if (a) openApiEditor(a);
+  if (!a) return;
+  if (a.kind === 'orchestration') openOrchestrationInCanvas(a.id);
+  else openApiEditor(a);
 });
 
 function setApiEditorSections(kind) {
@@ -496,6 +557,27 @@ document.getElementById('btn-refresh-apis').addEventListener('click', () =>
   loadApis().catch((e) => toast(e.message, 'danger'))
 );
 
+const apisPageSizeEl = document.getElementById('apis-page-size');
+if (apisPageSizeEl) {
+  apisPageSizeEl.addEventListener('change', () => {
+    apisPagerState.pageSize = Number(apisPageSizeEl.value) || 20;
+    apisPagerState.page = 1;
+    renderApisTable();
+  });
+}
+document.getElementById('apis-prev')?.addEventListener('click', () => {
+  if (apisPagerState.page > 1) {
+    apisPagerState.page -= 1;
+    renderApisTable();
+  }
+});
+document.getElementById('apis-next')?.addEventListener('click', () => {
+  if (apisPagerState.page < maxApisPage()) {
+    apisPagerState.page += 1;
+    renderApisTable();
+  }
+});
+
 document.getElementById('btn-sync-model-apis').addEventListener('click', async () => {
   const sel = document.getElementById('sync-model-select');
   const mid = sel?.value;
@@ -504,7 +586,7 @@ document.getElementById('btn-sync-model-apis').addEventListener('click', async (
     return;
   }
   try {
-    await api(`/api/models/${mid}/sync-generated-apis`, { method: 'POST' });
+    await api(`/api/models/${mid}/sync-generated-apis`, { method: 'POST', body: {} });
     toast('已同步 CRUD API');
     await refreshWorkspace();
   } catch (e) {
@@ -851,6 +933,16 @@ document.getElementById('form-row-data').addEventListener('submit', async (e) =>
   } catch (ex) {
     err.textContent = ex.message;
   }
+});
+
+/** 顶栏折叠菜单：选页后收起，避免挡住主内容（仅 md 以下） */
+document.querySelectorAll('#mainTabs button[data-bs-toggle="tab"]').forEach((el) => {
+  el.addEventListener('shown.bs.tab', () => {
+    if (!window.matchMedia('(max-width: 767.98px)').matches) return;
+    const col = document.getElementById('appMainNav');
+    const inst = col && bootstrap.Collapse.getInstance(col);
+    if (inst) inst.hide();
+  });
 });
 
 refreshWorkspace().catch((e) => console.error(e));

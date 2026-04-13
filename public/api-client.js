@@ -1,7 +1,25 @@
 export function api(path, opts = {}) {
+  const { headers: hdrIn, body, ...rest } = opts;
+  const headers = { ...hdrIn };
+
+  let outBody = body;
+  if (outBody != null && typeof outBody === 'object' && !(outBody instanceof FormData) && !(outBody instanceof Blob)) {
+    outBody = JSON.stringify(outBody);
+  }
+
+  const sendJsonBody =
+    outBody !== undefined &&
+    outBody !== null &&
+    !(outBody instanceof FormData) &&
+    !(outBody instanceof Blob);
+  if (sendJsonBody && !headers['Content-Type'] && !headers['content-type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
   return fetch(path, {
-    headers: { 'Content-Type': 'application/json', ...opts.headers },
-    ...opts
+    ...rest,
+    headers,
+    body: outBody
   }).then(async (r) => {
     const text = await r.text();
     let data;

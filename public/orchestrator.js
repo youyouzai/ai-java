@@ -1,8 +1,6 @@
 import { api } from './api-client.js';
-import { openWorkflowCanvas } from './workflow-canvas.js';
 
 let orchCache = [];
-let modelsCache = [];
 
 function toast(msg, kind = 'ok') {
   const el = document.getElementById('orch-toast');
@@ -14,10 +12,6 @@ function toast(msg, kind = 'ok') {
   el._t = setTimeout(() => {
     el.classList.add('hidden');
   }, 4200);
-}
-
-async function loadModels() {
-  modelsCache = await api('/api/models');
 }
 
 async function loadOrchestrations() {
@@ -33,11 +27,21 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
+function goCanvasPage(query) {
+  const u = new URL('orchestrator-canvas.html', window.location.href);
+  if (query) {
+    for (const [k, v] of Object.entries(query)) {
+      u.searchParams.set(k, v);
+    }
+  }
+  window.location.href = u.toString();
+}
+
 function renderOrch() {
   const el = document.getElementById('orch-list');
   if (!orchCache.length) {
     el.innerHTML =
-      '<div class="card orch-empty"><p class="hint">暂无编排。点击上方 <strong>新建（画布）</strong> 展开编辑器，或 <strong>新建（JSON）</strong> 写步骤数组。</p></div>';
+      '<div class="card orch-empty"><p class="hint">暂无编排。点击 <strong>新建（画布）</strong> 进入画布页，或 <strong>新建（JSON）</strong> 在本页写步骤数组。</p></div>';
     return;
   }
 
@@ -82,16 +86,8 @@ function renderOrch() {
     b1.type = 'button';
     b1.className = 'btn sm primary';
     b1.textContent = '画布';
-    b1.title = '画布编辑';
-    b1.addEventListener('click', () =>
-      openWorkflowCanvas({
-        request: api,
-        orch: o,
-        models: modelsCache,
-        toast,
-        onSaved: () => loadOrchestrations()
-      })
-    );
+    b1.title = '画布编辑页';
+    b1.addEventListener('click', () => goCanvasPage({ canvas: o.id }));
 
     const b2 = document.createElement('button');
     b2.type = 'button';
@@ -144,7 +140,7 @@ function openOrchDialog(o = null) {
   if (o?.workflowMode) {
     stepsEl.value = '[]';
     stepsEl.readOnly = true;
-    stepsEl.title = '画布编排请在列表中点「画布」';
+    stepsEl.title = '画布类编排请在「画布」进入画布编辑页修改';
   } else {
     stepsEl.readOnly = false;
     stepsEl.title = '';
@@ -156,15 +152,7 @@ function openOrchDialog(o = null) {
   dlg.showModal();
 }
 
-document.getElementById('btn-new-orch-canvas').addEventListener('click', () =>
-  openWorkflowCanvas({
-    request: api,
-    orch: null,
-    models: modelsCache,
-    toast,
-    onSaved: () => loadOrchestrations()
-  })
-);
+document.getElementById('btn-new-orch-canvas').addEventListener('click', () => goCanvasPage({ new: 'canvas' }));
 
 document.getElementById('btn-new-orch').addEventListener('click', () => openOrchDialog(null));
 
@@ -221,5 +209,4 @@ document.getElementById('form-orch').addEventListener('submit', async (e) => {
   }
 });
 
-loadModels().catch((e) => toast(e.message, 'err'));
 loadOrchestrations().catch((e) => toast(e.message, 'err'));

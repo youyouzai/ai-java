@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>画布编排 · API 编排器</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/drawflow@0.0.59/dist/drawflow.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="page-orchestrator page-orchestrator-canvas">
+    <div id="orch-toast" class="orch-toast hidden" role="status"></div>
+
+    <header class="top">
+      <div class="brand">
+        <a href="/" class="logo-link" title="返回首页"><span class="logo">◇</span></a>
+        <div>
+          <h1>画布编排</h1>
+        </div>
+      </div>
+      <nav class="top-links">
+        <a class="top-link" href="/orchestrator.html">← 编排列表</a>
+        <a class="top-link" href="/">平台首页</a>
+      </nav>
+    </header>
+
+    <main class="layout layout-wide">
+      <section id="workflow-panel" class="workflow-panel" aria-label="画布编排编辑器">
+        <div class="workflow-panel-head">
+          <h2 id="workflow-panel-title">画布编排</h2>
+          <div class="workflow-panel-head-actions">
+            <span id="wf-status" class="wf-status" aria-live="polite"></span>
+            <button type="button" class="btn" id="wf-close">返回编排列表</button>
+          </div>
+        </div>
+        <div class="workflow-shell">
+          <div class="workflow-top">
+            <div class="workflow-meta">
+              <label class="wf-meta-label"
+                >名称 <span class="req">*</span>
+                <input type="text" id="wf-name" class="wf-inp-lg" placeholder="例如：订单查询流" />
+              </label>
+              <label class="wf-meta-label"
+                >对外路径 <span class="req">*</span>
+                <input type="text" id="wf-path" class="wf-inp-lg" placeholder="/api/flow/myflow" />
+              </label>
+              <label class="wf-meta-label"
+                >HTTP
+                <select id="wf-method" class="select">
+                  <option>GET</option>
+                  <option selected>POST</option>
+                  <option>PUT</option>
+                  <option>PATCH</option>
+                  <option>DELETE</option>
+                </select>
+              </label>
+            </div>
+            <div class="workflow-top-actions">
+              <button type="button" class="btn sm" id="wf-zoom-out" title="缩小">−</button>
+              <button type="button" class="btn sm" id="wf-zoom-in" title="放大">+</button>
+              <button type="button" class="btn sm" id="wf-clear">清空画布</button>
+              <button type="button" class="btn primary" id="wf-save">保存编排</button>
+            </div>
+          </div>
+          <p class="hint wf-hint">
+            左侧添加节点并连线。节点上的数字 ID 可用于模板 <code>{{nodeOutputs.1}}</code>。JS 节点必须 <code>return</code>。
+          </p>
+          <div class="workflow-main">
+            <aside class="wf-palette">
+              <div class="wf-pal-title">节点</div>
+              <button type="button" class="btn wf-palette-btn" data-add="start">开始</button>
+              <button type="button" class="btn wf-palette-btn" data-add="model">模型 CRUD</button>
+              <button type="button" class="btn wf-palette-btn" data-add="http">HTTP</button>
+              <button type="button" class="btn wf-palette-btn" data-add="code">JS 代码</button>
+              <button type="button" class="btn wf-palette-btn" data-add="transform">数据映射</button>
+            </aside>
+            <div id="drawflow" class="wf-canvas-host"></div>
+            <aside class="wf-props">
+              <div class="wf-props-title">节点属性</div>
+              <div id="wf-props-body"><p class="hint">点击画布中的节点</p></div>
+            </aside>
+          </div>
+          <p class="hint wf-security">代码在服务端 vm 中运行；请勿对不可信用户开放此能力。</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/drawflow@0.0.59/dist/drawflow.min.js"></script>
+    <script src="/orchestrator-canvas.js" type="module"></script>
+  </body>
+</html>

@@ -28,8 +28,8 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
+  justify-content: flex-start;
+  gap: 1rem 1.5rem;
   padding: 1.25rem 1.5rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
@@ -651,11 +651,14 @@ body {
 }
 
 .wf-meta-label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 0.8rem;
   color: var(--muted);
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .workflow-top {
@@ -666,11 +669,38 @@ body {
   gap: 0.5rem;
 }
 
+/* 名称、对外路径、HTTP 同一行；窄屏横向滚动避免折行 */
 .workflow-meta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-flow: row nowrap;
   align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.workflow-meta > .wf-meta-label:nth-child(1) {
+  flex: 1 1 18rem;
+  min-width: 18rem;
+  max-width: 30rem;
+}
+
+.workflow-meta > .wf-meta-label:nth-child(2) {
+  flex: 2 1 28rem;
+  min-width: 28rem;
+  max-width: 52rem;
+}
+
+.workflow-meta > .wf-meta-label:nth-child(3) {
+  flex: 0 0 auto;
+}
+
+.workflow-meta > .wf-meta-label:nth-child(3) .select {
+  min-width: 5.5rem;
+  width: auto;
+  padding: 0.4rem 0.5rem;
 }
 
 .wf-inp-lg {
@@ -679,7 +709,17 @@ body {
   color: var(--text);
   padding: 0.4rem 0.55rem;
   border-radius: 6px;
-  min-width: 140px;
+  min-width: 0;
+  width: 100%;
+  flex: 1 1 auto;
+}
+
+.workflow-meta > .wf-meta-label:nth-child(1) .wf-inp-lg {
+  min-width: 14rem;
+}
+
+.workflow-meta > .wf-meta-label:nth-child(2) .wf-inp-lg {
+  min-width: 22rem;
 }
 
 .workflow-top-actions {

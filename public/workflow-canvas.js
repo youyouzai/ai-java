@@ -436,6 +436,10 @@ export async function openWorkflowCanvas(opts) {
 
 function wireCloseAndZoom() {
   document.getElementById('wf-close')?.addEventListener('click', () => {
+    if (document.body.classList.contains('page-orchestrator-canvas')) {
+      window.location.href = new URL('orchestrator.html', window.location.href).toString();
+      return;
+    }
     showWorkflowPanel(false);
     setWfStatus('');
     selectedNodeId = null;
